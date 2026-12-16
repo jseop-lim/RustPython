@@ -116,6 +116,25 @@ s = "1 2 3"
 assert s.split(" ", 1) == ["1", "2 3"]
 assert s.rsplit(" ", 1) == ["1 2", "3"]
 
+
+class SplitIndexError(Exception):
+    pass
+
+
+class SplitBadIndex:
+    def __index__(self):
+        raise SplitIndexError
+
+
+with assert_raises(SplitIndexError):
+    "ab".split(b"x", SplitBadIndex())
+with assert_raises(SplitIndexError):
+    "ab".rsplit(False, SplitBadIndex())
+with assert_raises(SplitIndexError):
+    "ab".split(sep=1, maxsplit=SplitBadIndex())
+with assert_raises(TypeError):
+    "ab".split(1)
+
 b = "  hallo  "
 assert b.strip() == "hallo"
 assert b.lstrip() == "hallo  "

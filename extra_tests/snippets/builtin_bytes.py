@@ -480,6 +480,28 @@ assert b"".split() == []
 assert b"".split(b"\n") == [b""]
 assert b"\n".split(b"\n") == [b"", b""]
 
+
+class SplitIndexError(Exception):
+    pass
+
+
+class SplitBadIndex:
+    def __index__(self):
+        raise SplitIndexError
+
+
+with assert_raises(SplitIndexError):
+    b"ab".split(1j, SplitBadIndex())
+with assert_raises(SplitIndexError):
+    b"ab".rsplit(False, SplitBadIndex())
+with assert_raises(SplitIndexError):
+    bytearray(b"ab").split(False, SplitBadIndex())
+with assert_raises(SplitIndexError):
+    bytearray(b"ab").rsplit(sep=1j, maxsplit=SplitBadIndex())
+with assert_raises(TypeError) as cm:
+    b"ab".split(1)
+assert str(cm.exception) == "a bytes-like object is required, not 'int'"
+
 SPLIT_FIXTURES = [
     [
         [1, 2, 3, 4, 5, 1, 2, 3, 4, 5, 1, 2, 3],

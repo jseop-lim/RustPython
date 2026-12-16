@@ -7,7 +7,7 @@ use crate::{
     AsObject, Py, PyObject, PyObjectRef, PyResult, TryFromObject, VirtualMachine,
     builtins::{PyInt, PyTuple},
     convert::TryFromBorrowedObject,
-    function::{ArgIndex, PySsize},
+    function::{ArgIndex, ArgumentError, FromArgs, FuncArgs, Param, PySsize},
 };
 
 pub(crate) fn checked_replace_len(
@@ -50,11 +50,31 @@ pub(crate) fn checked_expandtabs_len(
 }
 
 #[derive(FromArgs)]
-pub struct SplitArgs<T: TryFromObject> {
+struct SplitArgsObjects {
     #[pyarg(any, optional)]
-    sep: Option<T>,
+    sep: Option<PyObjectRef>,
     #[pyarg(any, default = -1)]
     maxsplit: PySsize,
+}
+
+pub struct SplitArgs<T: TryFromObject> {
+    sep: Option<T>,
+    maxsplit: PySsize,
+}
+
+// An invalid `maxsplit` is reported before an invalid `sep`.
+impl<T: TryFromObject> FromArgs for SplitArgs<T> {
+    const PARAMS: Option<&'static [Param]> = SplitArgsObjects::PARAMS;
+
+    fn from_args(vm: &VirtualMachine, args: &mut FuncArgs) -> Result<Self, ArgumentError> {
+        let SplitArgsObjects { sep, maxsplit } = SplitArgsObjects::from_args(vm, args)?;
+        let sep = match sep {
+            Some(sep) => Option::<T>::try_from_argument(vm, sep)
+                .map_err(|err| err.with_argument_name("sep"))?,
+            None => None,
+        };
+        Ok(Self { sep, maxsplit })
+    }
 }
 
 #[derive(FromArgs)]
