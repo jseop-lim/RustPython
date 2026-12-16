@@ -1756,7 +1756,7 @@ mod builtins {
         }
 
         let classcell = function.invoke_with_locals(().into(), Some(namespace.clone()), vm)?;
-        let classcell = <Option<PyCellRef>>::try_from_object(vm, classcell)?;
+        let classcell = classcell.downcast::<PyCell>().ok();
 
         if let Some(orig_bases) = orig_bases {
             namespace.as_object().set_item(

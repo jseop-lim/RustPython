@@ -318,3 +318,8 @@ class _(metaclass=meta): pass
 # check that non-callables don't fail on an absent prepare:
 with assert_raises(TypeError, _msg="'int' object not callable"):
     class _(metaclass=20): pass
+
+NotCellReturn = __build_class__(lambda: b"x", "NotCellReturn")
+assert NotCellReturn.__name__ == "NotCellReturn"
+with assert_raises(ValueError):
+    __build_class__(lambda: [], "a\x00b")
