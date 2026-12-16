@@ -1535,7 +1535,7 @@ pub(crate) fn bytes_decode(
 #[derive(FromArgs)]
 pub(crate) struct ByteInnerHexOptions {
     #[pyarg(any, optional)]
-    pub sep: OptionalArg<ArgBytesOrStr>,
+    pub sep: OptionalArg<PyObjectRef>,
     #[pyarg(any, default = 1)]
     pub bytes_per_sep: isize,
 }
@@ -1551,12 +1551,14 @@ impl ByteInnerHexOptions {
             return Ok((None, bytes_per_sep));
         };
 
-        if sep.as_object().length(vm)? != 1 {
+        if sep.length(vm)? != 1 {
             return Err(vm.new_value_error("sep must be length 1."));
         }
+        let first = ArgBytesOrStr::with_object_ref(&sep, |bytes| bytes.first().copied())
+            .ok_or_else(|| vm.new_type_error("sep must be str or bytes."))?;
         // An object that claims a length it does not have separates with NUL,
         // which is what reading past the end of its data gives.
-        let sep = sep.with_ref(|bytes| bytes.first().copied().unwrap_or(0));
+        let sep = first.unwrap_or(0);
         if sep > 127 {
             return Err(vm.new_value_error("sep must be ASCII."));
         }

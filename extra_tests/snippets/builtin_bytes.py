@@ -157,6 +157,30 @@ assert b"AaBbCc123'@/".swapcase() == b"aAbBcC123'@/"
 # hex from hex
 assert bytes([0, 1, 9, 23, 90, 234]).hex() == "000109175aea"
 
+
+class HexSepError(Exception):
+    pass
+
+
+class HexBadLen:
+    def __len__(self):
+        raise HexSepError
+
+
+with assert_raises(HexSepError):
+    b"abc".hex(HexBadLen())
+with assert_raises(ValueError) as cm:
+    b"abc".hex([])
+assert str(cm.exception) == "sep must be length 1."
+with assert_raises(ValueError):
+    bytearray(b"abc").hex([])
+with assert_raises(ValueError):
+    memoryview(b"abc").hex([])
+with assert_raises(TypeError) as cm:
+    b"abc".hex([1])
+assert str(cm.exception) == "sep must be str or bytes."
+assert b"abc".hex(":") == "61:62:63"
+
 # fromhex with str
 assert bytes.fromhex("62 6c7a 34350a ") == b"blz45\n"
 
